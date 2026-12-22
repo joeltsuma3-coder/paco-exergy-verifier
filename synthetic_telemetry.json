@@ -1,9 +1,16 @@
 {
-  "schema": "paco-frame-109-synthetic-v1",
-  "mode": "synthetic-fixture",
+  "frame_format": "paco-frame-109",
   "frame_bytes": 109,
   "canonicalization": "RFC-8785",
-  "hash": "SHA-256",
-  "signature": "Ed25519",
-  "exergy_joules_example": 0
+  "digest_algorithm": "SHA-256",
+  "signature_algorithm": "Ed25519",
+  "fixture_mode": "synthetic",
+  "payload": {
+    "window_id": "shadow-day-01",
+    "exergy_joules_example": 0,
+    "measured_kw": 120.5,
+    "sha256": "bfd25e0537d93e6962ded4e09c95fd9e032248a4c2c74d3bd6cac983533b261d",
+    "public_key": "13812471092c7ac2cb4c7af579697f04202a3b1148eee8e38cdc521a4a9a21c7",
+    "signature": "dca1c5186b96cbe889a07e84bf25ff13e6bc9ecc70274c75dc13d76317363eaf5f5c4e3f790cb074956fdace8cf29f8c376d867ba706e3b97db14b972b9e7e03"
+  }
 }
