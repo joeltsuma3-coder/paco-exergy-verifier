@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/joeltsuma3-coder/paco-exergy-verifier/blob/main/schema/paco-frame-109.schema.json",
+  "title": "PACO Frame 109 Synthetic Telemetry Fixture",
+  "description": "Public verification contract for synthetic 109-byte exergy receipt fixtures (RFC-8785, SHA-256, Ed25519). Excludes proprietary proposer or air-gapped orchestration logic.",
+  "type": "object",
+  "required": [
+    "frame_format",
+    "frame_bytes",
+    "canonicalization",
+    "digest_algorithm",
+    "signature_algorithm",
+    "fixture_mode",
+    "payload"
+  ],
+  "properties": {
+    "frame_format": {
+      "type": "string",
+      "const": "paco-frame-109"
+    },
+    "frame_bytes": {
+      "type": "integer",
+      "const": 109
+    },
+    "canonicalization": {
+      "type": "string",
+      "const": "RFC-8785"
+    },
+    "digest_algorithm": {
+      "type": "string",
+      "const": "SHA-256"
+    },
+    "signature_algorithm": {
+      "type": "string",
+      "const": "Ed25519"
+    },
+    "fixture_mode": {
+      "type": "string",
+      "const": "synthetic"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}
