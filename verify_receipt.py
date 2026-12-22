@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
 """
 PACO LS-01 Standalone Offline Receipt Verifier (Apache-2.0)
-Validates a paco-frame-109 JSON receipt against:
-  1. JSON Schema (schema/paco-frame-109.schema.json)
-  2. RFC-8785 Canonical JSON Serialization + SHA-256 Digest
-  3. Ed25519 Detached Signature Verification
-
-Dependencies:
-  pip install jsonschema rfc8785 cryptography
+Aligned to schema/paco-frame-109.schema.json (top-level additionalProperties: false).
 """
 
 import argparse
@@ -51,14 +45,14 @@ def verify_receipt(receipt_path: Path, schema_path: Path) -> bool:
         print(f"[FAIL] 1/3 Schema violation at {list(err.path)}: {err.message}", file=sys.stderr)
         return False
 
-    payload = receipt.get(
-        "payload",
-        {k: v for k, v in receipt.items() if k not in {"sha256", "signature", "public_key"}},
-    )
-    canonical_bytes = rfc8785.dumps(payload)
+    payload = receipt["payload"]
+    crypto_keys = {"sha256", "digest", "signature", "public_key"}
+
+    unsigned_payload = {k: v for k, v in payload.items() if k not in crypto_keys}
+    canonical_bytes = rfc8785.dumps(unsigned_payload)
     computed_digest = hashlib.sha256(canonical_bytes).hexdigest()
 
-    expected_digest = str(receipt.get("sha256", "")).lower()
+    expected_digest = str(payload.get("sha256") or payload.get("digest") or "").lower()
     if expected_digest:
         if computed_digest != expected_digest:
             print(
@@ -70,11 +64,11 @@ def verify_receipt(receipt_path: Path, schema_path: Path) -> bool:
     else:
         print(f"[INFO] 2/3 Computed RFC-8785 SHA-256: {computed_digest}")
 
-    sig_raw = receipt.get("signature")
-    pub_raw = receipt.get("public_key")
+    sig_raw = payload.get("signature")
+    pub_raw = payload.get("public_key")
 
     if not sig_raw or not pub_raw:
-        print("[FAIL] 3/3 Missing 'signature' or 'public_key' field in receipt.", file=sys.stderr)
+        print("[FAIL] 3/3 Missing 'signature' or 'public_key' inside 'payload'.", file=sys.stderr)
         return False
 
     try:
@@ -91,8 +85,8 @@ def verify_receipt(receipt_path: Path, schema_path: Path) -> bool:
 
 
 def main() -> None:
-    parser = argparse.
-
+    parser = argparse.ArgumentParser(description="Verify a PACO LS-01 offline exergy receipt.")
+    parser.add_argument(
         "receipt",
         nargs="?",
         default="synthetic_telemetry.json",
@@ -107,10 +101,6 @@ def main() -> None:
 
     ok = verify_receipt(Path(args.receipt), Path(args.schema))
     sys.exit(0 if ok else 1)
-
-
-def main_entry() -> None:
-    main()
 
 
 if __name__ == "__main__":
