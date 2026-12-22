@@ -30,3 +30,5 @@ Industrial facilities validate PACO LS-01 through a **30-day read-only shadow as
 
     pip install jsonschema rfc8785 cryptography
     python verify_receipt.py synthetic_telemetry.json
+## Termux / Android Note
+Install `python-cryptography` via `pkg` rather than building `cffi`/`cryptography` from source. `jsonschema` can fail on Android/Termux because `rpds-py` attempts a Rust (`maturin`) build; run full schema + signature verification in CI or a standard Linux/desktop environment.
