@@ -1,0 +1,9 @@
+{
+  "schema": "paco-frame-109-synthetic-v1",
+  "mode": "synthetic-fixture",
+  "frame_bytes": 109,
+  "canonicalization": "RFC-8785",
+  "hash": "SHA-256",
+  "signature": "Ed25519",
+  "exergy_joules_example": 0
+}
