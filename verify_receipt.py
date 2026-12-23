@@ -115,7 +115,17 @@ def main() -> None:
     parser.add_argument("--pubkey-file", default=None, help="Path to pinned Ed25519 public key file")
     args = parser.parse_args()
 
-    pinned = Path(args.pubkey_file).read_text(encoding="utf-8").strip() if args.pubkey_file else args.pubkey
+    if args.pubkey_file:
+        key_path = Path(args.pubkey_file)
+        if not key_path.is_file():
+            print(f"[FAIL] Public key file not found: {args.pubkey_file}", file=sys.stderr)
+            sys.exit(1)
+        pinned = key_path.read_text(encoding="utf-8").strip()
+    else:
+        pinned = (args.pubkey or "").strip()
+    if not pinned:
+        print("[FAIL] 3/3 No trusted public key supplied", file=sys.stderr)
+        sys.exit(1)
     ok = verify_receipt(Path(args.receipt), Path(args.schema), pinned_pubkey=pinned)
     sys.exit(0 if ok else 1)
 
