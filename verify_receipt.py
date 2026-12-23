@@ -7,6 +7,7 @@ Aligned to schema/paco-frame-109.schema.json (top-level additionalProperties: fa
 import argparse
 import base64
 import hashlib
+import hmac
 import json
 import sys
 from pathlib import Path
@@ -26,7 +27,16 @@ def decode_bytes(value: str) -> bytes:
         return base64.b64decode(cleaned)
 
 
-def verify_receipt(receipt_path: Path, schema_path: Path) -> bool:
+def _reject_duplicate_keys(pairs):
+    obj = {}
+    for k, v in pairs:
+        if k in obj:
+            raise ValueError(f"duplicate JSON key: {k}")
+        obj[k] = v
+    return obj
+
+
+def verify_receipt(receipt_path: Path, schema_path: Path, pinned_pubkey: str | None = None) -> bool:
     if not receipt_path.exists():
         print(f"[FAIL] Receipt file not found: {receipt_path}", file=sys.stderr)
         return False
@@ -35,8 +45,8 @@ def verify_receipt(receipt_path: Path, schema_path: Path) -> bool:
         print(f"[FAIL] Schema file not found: {schema_path}", file=sys.stderr)
         return False
 
-    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_keys)
+    schema = json.loads(schema_path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_keys)
 
     try:
         validate(instance=receipt, schema=schema)
@@ -54,18 +64,22 @@ def verify_receipt(receipt_path: Path, schema_path: Path) -> bool:
 
     expected_digest = str(payload.get("sha256") or payload.get("digest") or "").lower()
     if expected_digest:
-        if computed_digest != expected_digest:
+        if not expected_digest or not hmac.compare_digest(str(computed_digest), str(expected_digest)):
             print(
                 f"[FAIL] 2/3 SHA-256 mismatch.\n  Expected: {expected_digest}\n  Computed: {computed_digest}",
                 file=sys.stderr,
             )
             return False
-        print(f"[PASS] 2/3 RFC-8785 + SHA-256 verified ({computed_digest[:16]}...).")
-    else:
-        print(f"[INFO] 2/3 Computed RFC-8785 SHA-256: {computed_digest}")
 
     sig_raw = payload.get("signature")
-    pub_raw = payload.get("public_key")
+    payload_pub = payload.get("public_key")
+    if pinned_pubkey:
+        if payload_pub and not hmac.compare_digest(str(payload_pub).strip(), pinned_pubkey.strip()):
+            print("[FAIL] 3/3 Pinned public key mismatch.", file=sys.stderr)
+            return False
+        pub_raw = pinned_pubkey
+    else:
+        pub_raw = payload_pub
 
     if not sig_raw or not pub_raw:
         print("[FAIL] 3/3 Missing 'signature' or 'public_key' inside 'payload'.", file=sys.stderr)
@@ -97,9 +111,12 @@ def main() -> None:
         default="schema/paco-frame-109.schema.json",
         help="Path to paco-frame-109 JSON schema (default: schema/paco-frame-109.schema.json)",
     )
+    parser.add_argument("--pubkey", default=None, help="Pinned Ed25519 public key")
+    parser.add_argument("--pubkey-file", default=None, help="Path to pinned Ed25519 public key file")
     args = parser.parse_args()
 
-    ok = verify_receipt(Path(args.receipt), Path(args.schema))
+    pinned = Path(args.pubkey_file).read_text(encoding="utf-8").strip() if args.pubkey_file else args.pubkey
+    ok = verify_receipt(Path(args.receipt), Path(args.schema), pinned_pubkey=pinned)
     sys.exit(0 if ok else 1)
 
 
